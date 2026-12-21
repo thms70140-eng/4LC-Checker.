@@ -15,22 +15,26 @@ bot = hikari.GatewayBot(TOKEN)
 async def on_started(event):
     app = await bot.rest.fetch_application()
 
-    commands = [
-        hikari.impl.SlashCommandBuilder(
-            "check", "Vérifie le format d'un pseudo"
-        ).add_option(
-    "pseudo",
-    "Pseudo de 4 caractères",
-    hikari.OptionType.STRING,
-    True
-),
-        ),
-        hikari.impl.SlashCommandBuilder(
-            "generate", "Génère 10 pseudos de 4 caractères"
-        )
-    ]
+    check_command = hikari.impl.SlashCommandBuilder(
+        "check",
+        "Vérifie le format d'un pseudo"
+    ).add_option(
+        "pseudo",
+        "Pseudo de 4 caractères",
+        hikari.OptionType.STRING,
+        True
+    )
 
-    await bot.rest.set_application_commands(app.id, commands)
+    generate_command = hikari.impl.SlashCommandBuilder(
+        "generate",
+        "Génère 10 pseudos de 4 caractères"
+    )
+
+    await bot.rest.set_application_commands(
+        app.id,
+        [check_command, generate_command]
+    )
+
     print("4LC Checker est connecté !")
 
 
