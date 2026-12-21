@@ -1,50 +1,82 @@
+
 import os
 import random
-import discord
-from discord import app_commands
+import hikari
 
 TOKEN = os.getenv("DISCORD_TOKEN")
-
-intents = discord.Intents.default()
-client = discord.Client(intents=intents)
-tree = app_commands.CommandTree(client)
-
-
-@tree.command(name="check", description="Vérifie le format d'un pseudo")
-async def check(interaction: discord.Interaction, pseudo: str):
-    valide = len(pseudo) == 4 and pseudo.isascii() and pseudo.isalnum()
-
-    if valide:
-        message = (
-            f"✅ `{pseudo}` respecte le format de 4 caractères.\n"
-            "⚠️ Sa disponibilité ne peut pas être vérifiée par le bot."
-        )
-    else:
-        message = "❌ Le pseudo doit contenir exactement 4 lettres ou chiffres."
-
-    await interaction.response.send_message(message, ephemeral=True)
-
-
-@tree.command(name="generate", description="Génère des pseudos de 4 caractères")
-async def generate(interaction: discord.Interaction, nombre: app_commands.Range[int, 1, 25] = 10):
-    caracteres = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-    pseudos = set()
-
-    while len(pseudos) < nombre:
-        pseudos.add("".join(random.choices(caracteres, k=4)))
-
-    await interaction.response.send_message(
-        "🎲 **Tes pseudos :**\n" + "\n".join(f"`{p}`" for p in pseudos)
-    )
-
-
-@client.event
-async def on_ready():
-    await tree.sync()
-    print(f"Connecté en tant que {client.user}")
-
 
 if not TOKEN:
     raise RuntimeError("DISCORD_TOKEN manquant")
 
-client.run(TOKEN)
+bot = hikari.GatewayBot(TOKEN)
+
+
+@bot.listen(hikari.StartedEvent)
+async def on_started(event):
+    app = await bot.rest.fetch_application()
+
+    commands = [
+        hikari.impl.SlashCommandBuilder(
+            "check", "Vérifie le format d'un pseudo"
+        ).add_option(
+            "pseudo",
+            "Pseudo de 4 caractères",
+            hikari.OptionType.STRING,
+            is_required=True
+        ),
+        hikari.impl.SlashCommandBuilder(
+            "generate", "Génère 10 pseudos de 4 caractères"
+        )
+    ]
+
+    await bot.rest.set_application_commands(app.id, commands)
+    print("4LC Checker est connecté !")
+
+
+@bot.listen(hikari.InteractionCreateEvent)
+async def on_interaction(event):
+    interaction = event.interaction
+
+    if not isinstance(interaction, hikari.CommandInteraction):
+        return
+
+    if interaction.command_name == "check":
+        pseudo = interaction.options[0].value
+
+        valide = (
+            len(pseudo) == 4
+            and pseudo.isascii()
+            and pseudo.isalnum()
+        )
+
+        if valide:
+            message = (
+                f"✅ `{pseudo}` respecte le format.\n"
+                "⚠️ Disponibilité non vérifiable."
+            )
+        else:
+            message = "❌ Il faut exactement 4 lettres ou chiffres."
+
+        await interaction.create_initial_response(
+            hikari.ResponseType.MESSAGE_CREATE,
+            content=message,
+            flags=hikari.MessageFlag.EPHEMERAL
+        )
+
+    elif interaction.command_name == "generate":
+        caracteres = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+        pseudos = set()
+
+        while len(pseudos) < 10:
+            pseudos.add("".join(random.choices(caracteres, k=4)))
+
+        message = "🎲 **Tes pseudos :**\n"
+        message += "\n".join(f"`{p}`" for p in pseudos)
+
+        await interaction.create_initial_response(
+            hikari.ResponseType.MESSAGE_CREATE,
+            content=message
+        )
+
+
+bot.run()
