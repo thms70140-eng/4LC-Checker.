@@ -19,10 +19,12 @@ async def on_started(event):
         "check",
         "Vérifie le format d'un pseudo"
     ).add_option(
-        "pseudo",
-        "Pseudo de 4 caractères",
-        hikari.OptionType.STRING,
-        True
+        hikari.CommandOption(
+            type=hikari.OptionType.STRING,
+            name="pseudo",
+            description="Pseudo de 4 caractères",
+            is_required=True
+        )
     )
 
     generate_command = hikari.impl.SlashCommandBuilder(
