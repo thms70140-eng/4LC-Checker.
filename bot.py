@@ -48,6 +48,12 @@ async def on_interaction(event):
         return
 
     if interaction.command_name == "check":
+
+        await interaction.create_initial_response(
+            hikari.ResponseType.DEFERRED_MESSAGE_CREATE,
+            flags=hikari.MessageFlag.EPHEMERAL
+        )
+
         pseudo = interaction.options[0].value
 
         valide = (
@@ -64,24 +70,28 @@ async def on_interaction(event):
         else:
             message = "❌ Il faut exactement 4 lettres ou chiffres."
 
-        await interaction.create_initial_response(
-            hikari.ResponseType.MESSAGE_CREATE,
-            content=message,
-            flags=hikari.MessageFlag.EPHEMERAL
+        await interaction.edit_initial_response(
+            content=message
         )
 
     elif interaction.command_name == "generate":
+
+        await interaction.create_initial_response(
+            hikari.ResponseType.DEFERRED_MESSAGE_CREATE
+        )
+
         caracteres = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
         pseudos = set()
 
         while len(pseudos) < 10:
-            pseudos.add("".join(random.choices(caracteres, k=4)))
+            pseudos.add(
+                "".join(random.choices(caracteres, k=4))
+            )
 
         message = "🎲 **Tes pseudos :**\n"
         message += "\n".join(f"`{p}`" for p in pseudos)
 
-        await interaction.create_initial_response(
-            hikari.ResponseType.MESSAGE_CREATE,
+        await interaction.edit_initial_response(
             content=message
         )
 
